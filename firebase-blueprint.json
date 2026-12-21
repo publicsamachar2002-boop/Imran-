@@ -1,0 +1,400 @@
+{
+  "entities": {
+    "Match": {
+      "title": "Match",
+      "description": "A local cricket match with live score state, team metadata, innings summaries, and broadcast settings.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "description": "Unique match document identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the organizer who created and controls this match.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Public display name of the match scorer or organizer.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the match (e.g., Sunday Local Cup Final).",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "tournament": {
+          "type": "string",
+          "description": "Tournament or league name.",
+          "maxLength": 80
+        },
+        "venue": {
+          "type": "string",
+          "description": "Local ground or stadium name.",
+          "maxLength": 100
+        },
+        "matchDate": {
+          "type": "string",
+          "description": "Scheduled date string (YYYY-MM-DD).",
+          "maxLength": 20
+        },
+        "teamAName": {
+          "type": "string",
+          "description": "Full name of Team A.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "teamAShort": {
+          "type": "string",
+          "description": "Short 2-5 character code for Team A.",
+          "minLength": 1,
+          "maxLength": 6
+        },
+        "teamAColor": {
+          "type": "string",
+          "description": "Hex brand color for Team A.",
+          "minLength": 4,
+          "maxLength": 9,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "teamBName": {
+          "type": "string",
+          "description": "Full name of Team B.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "teamBShort": {
+          "type": "string",
+          "description": "Short 2-5 character code for Team B.",
+          "minLength": 1,
+          "maxLength": 6
+        },
+        "teamBColor": {
+          "type": "string",
+          "description": "Hex brand color for Team B.",
+          "minLength": 4,
+          "maxLength": 9,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "totalOvers": {
+          "type": "integer",
+          "description": "Maximum overs per innings (1 to 50)."
+        },
+        "tossWinner": {
+          "type": "string",
+          "description": "Which team won the toss.",
+          "enum": ["A", "B", "none"]
+        },
+        "tossDecision": {
+          "type": "string",
+          "description": "Whether the toss winner chose to bat or bowl.",
+          "enum": ["bat", "bowl", "none"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Current lifecycle state of the match.",
+          "enum": ["upcoming", "live", "innings_break", "completed", "archived"]
+        },
+        "currentInnings": {
+          "type": "integer",
+          "description": "Active innings number (1 or 2)."
+        },
+        "target": {
+          "type": "integer",
+          "description": "Target score for the second innings (0 if not set)."
+        },
+        "resultText": {
+          "type": "string",
+          "description": "Summary result or live chase note.",
+          "maxLength": 160
+        },
+        "bannerNote": {
+          "type": "string",
+          "description": "Custom live broadcast ticker message or announcement.",
+          "maxLength": 160
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether anyone can view the live scoreboard."
+        },
+        "innings1": {
+          "type": "object",
+          "description": "Compact summary object for first innings."
+        },
+        "innings2": {
+          "type": "object",
+          "description": "Compact summary object for second innings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when match was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when match was last updated."
+        }
+      },
+      "required": [
+        "matchId",
+        "ownerId",
+        "ownerName",
+        "title",
+        "tournament",
+        "venue",
+        "matchDate",
+        "teamAName",
+        "teamAShort",
+        "teamAColor",
+        "teamBName",
+        "teamBShort",
+        "teamBColor",
+        "totalOvers",
+        "tossWinner",
+        "tossDecision",
+        "status",
+        "currentInnings",
+        "target",
+        "resultText",
+        "bannerNote",
+        "isPublic",
+        "innings1",
+        "innings2",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Individual player batting and bowling statistics for a specific match.",
+      "type": "object",
+      "properties": {
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teamSide": {
+          "type": "string",
+          "enum": ["A", "B"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["batter", "bowler", "allrounder", "keeper"]
+        },
+        "battingOrder": {
+          "type": "integer"
+        },
+        "runs": {
+          "type": "integer"
+        },
+        "balls": {
+          "type": "integer"
+        },
+        "fours": {
+          "type": "integer"
+        },
+        "sixes": {
+          "type": "integer"
+        },
+        "isOut": {
+          "type": "boolean"
+        },
+        "dismissalText": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bowlingOvers": {
+          "type": "integer"
+        },
+        "bowlingBalls": {
+          "type": "integer"
+        },
+        "maidens": {
+          "type": "integer"
+        },
+        "runsConceded": {
+          "type": "integer"
+        },
+        "wickets": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "playerId",
+        "matchId",
+        "ownerId",
+        "teamSide",
+        "name",
+        "role",
+        "battingOrder",
+        "runs",
+        "balls",
+        "fours",
+        "sixes",
+        "isOut",
+        "dismissalText",
+        "bowlingOvers",
+        "bowlingBalls",
+        "maidens",
+        "runsConceded",
+        "wickets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BallEvent": {
+      "title": "BallEvent",
+      "description": "A single ball delivery event for live over history, commentary, and undo support.",
+      "type": "object",
+      "properties": {
+        "ballId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "innings": {
+          "type": "integer"
+        },
+        "overNumber": {
+          "type": "integer"
+        },
+        "ballNumber": {
+          "type": "integer"
+        },
+        "batterId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "batterName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "bowlerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "bowlerName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "runsScored": {
+          "type": "integer"
+        },
+        "extraRuns": {
+          "type": "integer"
+        },
+        "extraType": {
+          "type": "string",
+          "enum": ["none", "wide", "noball", "bye", "legbye"]
+        },
+        "isWicket": {
+          "type": "boolean"
+        },
+        "wicketType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "commentary": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "isLegal": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ballId",
+        "matchId",
+        "ownerId",
+        "innings",
+        "overNumber",
+        "ballNumber",
+        "batterId",
+        "batterName",
+        "bowlerId",
+        "bowlerName",
+        "runsScored",
+        "extraRuns",
+        "extraType",
+        "isWicket",
+        "wicketType",
+        "label",
+        "commentary",
+        "isLegal",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Publicly readable live cricket matches writable exclusively by their verified creator/owner."
+    },
+    "/matches/{matchId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "Team players and individual batting/bowling stats belonging to a parent match."
+    },
+    "/matches/{matchId}/balls/{ballId}": {
+      "schema": { "$ref": "#/entities/BallEvent" },
+      "description": "Bounded recent ball-by-ball timeline events belonging to a parent match."
+    }
+  }
+}

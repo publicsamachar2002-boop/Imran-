@@ -1,0 +1,512 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Primitive Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() >= 4 && val.size() <= 9 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidExtras(extras) {
+      return extras is map
+        && extras.keys().hasAll(['wides', 'noBalls', 'byes', 'legByes'])
+        && extras.keys().hasOnly(['wides', 'noBalls', 'byes', 'legByes'])
+        && isValidInt(extras.wides, 0, 500)
+        && isValidInt(extras.noBalls, 0, 500)
+        && isValidInt(extras.byes, 0, 500)
+        && isValidInt(extras.legByes, 0, 500);
+    }
+
+    function isValidRecentBalls(balls) {
+      return balls is list
+        && balls.size() <= 18
+        && (balls.size() == 0 || (balls[0] is string && balls[0].size() <= 12));
+    }
+
+    function isValidInningsSummary(inn) {
+      return inn is map
+        && inn.keys().hasAll([
+          'battingTeam',
+          'bowlingTeam',
+          'runs',
+          'wickets',
+          'overs',
+          'balls',
+          'extras',
+          'strikerId',
+          'nonStrikerId',
+          'bowlerId',
+          'recentBalls'
+        ])
+        && inn.keys().hasOnly([
+          'battingTeam',
+          'bowlingTeam',
+          'runs',
+          'wickets',
+          'overs',
+          'balls',
+          'extras',
+          'strikerId',
+          'nonStrikerId',
+          'bowlerId',
+          'recentBalls'
+        ])
+        && (inn.battingTeam == 'A' || inn.battingTeam == 'B')
+        && (inn.bowlingTeam == 'A' || inn.bowlingTeam == 'B')
+        && inn.battingTeam != inn.bowlingTeam
+        && isValidInt(inn.runs, 0, 3000)
+        && isValidInt(inn.wickets, 0, 20)
+        && isValidInt(inn.overs, 0, 100)
+        && isValidInt(inn.balls, 0, 5)
+        && isValidExtras(inn.extras)
+        && isValidString(inn.strikerId, 0, 128)
+        && isValidString(inn.nonStrikerId, 0, 128)
+        && isValidString(inn.bowlerId, 0, 128)
+        && isValidRecentBalls(inn.recentBalls);
+    }
+
+    // ---- Validation Blueprints (Identity Integrity enforced directly inside) ----
+    function isValidMatch(data) {
+      return data is map
+        && data.keys().hasAll([
+          'matchId',
+          'ownerId',
+          'ownerName',
+          'title',
+          'tournament',
+          'venue',
+          'matchDate',
+          'teamAName',
+          'teamAShort',
+          'teamAColor',
+          'teamBName',
+          'teamBShort',
+          'teamBColor',
+          'totalOvers',
+          'tossWinner',
+          'tossDecision',
+          'status',
+          'currentInnings',
+          'target',
+          'resultText',
+          'bannerNote',
+          'isPublic',
+          'innings1',
+          'innings2',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'matchId',
+          'ownerId',
+          'ownerName',
+          'title',
+          'tournament',
+          'venue',
+          'matchDate',
+          'teamAName',
+          'teamAShort',
+          'teamAColor',
+          'teamBName',
+          'teamBShort',
+          'teamBColor',
+          'totalOvers',
+          'tossWinner',
+          'tossDecision',
+          'status',
+          'currentInnings',
+          'target',
+          'resultText',
+          'bannerNote',
+          'isPublic',
+          'innings1',
+          'innings2',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.matchId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.ownerName, 1, 80)
+        && isValidString(data.title, 1, 100)
+        && isValidString(data.tournament, 0, 80)
+        && isValidString(data.venue, 0, 100)
+        && isValidString(data.matchDate, 0, 20)
+        && isValidString(data.teamAName, 1, 60)
+        && isValidString(data.teamAShort, 1, 6)
+        && isValidHexColor(data.teamAColor)
+        && isValidString(data.teamBName, 1, 60)
+        && isValidString(data.teamBShort, 1, 6)
+        && isValidHexColor(data.teamBColor)
+        && isValidInt(data.totalOvers, 1, 50)
+        && (data.tossWinner in ['A', 'B', 'none'])
+        && (data.tossDecision in ['bat', 'bowl', 'none'])
+        && (data.status in ['upcoming', 'live', 'innings_break', 'completed', 'archived'])
+        && (data.currentInnings == 1 || data.currentInnings == 2)
+        && isValidInt(data.target, 0, 3001)
+        && isValidString(data.resultText, 0, 160)
+        && isValidString(data.bannerNote, 0, 160)
+        && data.isPublic is bool
+        && isValidInningsSummary(data.innings1)
+        && isValidInningsSummary(data.innings2)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayer(data) {
+      return data is map
+        && data.keys().hasAll([
+          'playerId',
+          'matchId',
+          'ownerId',
+          'teamSide',
+          'name',
+          'role',
+          'battingOrder',
+          'runs',
+          'balls',
+          'fours',
+          'sixes',
+          'isOut',
+          'dismissalText',
+          'bowlingOvers',
+          'bowlingBalls',
+          'maidens',
+          'runsConceded',
+          'wickets',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'playerId',
+          'matchId',
+          'ownerId',
+          'teamSide',
+          'name',
+          'role',
+          'battingOrder',
+          'runs',
+          'balls',
+          'fours',
+          'sixes',
+          'isOut',
+          'dismissalText',
+          'bowlingOvers',
+          'bowlingBalls',
+          'maidens',
+          'runsConceded',
+          'wickets',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.playerId)
+        && isValidId(data.matchId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (data.teamSide == 'A' || data.teamSide == 'B')
+        && isValidString(data.name, 1, 60)
+        && (data.role in ['batter', 'bowler', 'allrounder', 'keeper'])
+        && isValidInt(data.battingOrder, 1, 30)
+        && isValidInt(data.runs, 0, 1000)
+        && isValidInt(data.balls, 0, 1000)
+        && isValidInt(data.fours, 0, 250)
+        && isValidInt(data.sixes, 0, 200)
+        && data.isOut is bool
+        && isValidString(data.dismissalText, 0, 80)
+        && isValidInt(data.bowlingOvers, 0, 60)
+        && isValidInt(data.bowlingBalls, 0, 5)
+        && isValidInt(data.maidens, 0, 60)
+        && isValidInt(data.runsConceded, 0, 1000)
+        && isValidInt(data.wickets, 0, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBallEvent(data) {
+      return data is map
+        && data.keys().hasAll([
+          'ballId',
+          'matchId',
+          'ownerId',
+          'innings',
+          'overNumber',
+          'ballNumber',
+          'batterId',
+          'batterName',
+          'bowlerId',
+          'bowlerName',
+          'runsScored',
+          'extraRuns',
+          'extraType',
+          'isWicket',
+          'wicketType',
+          'label',
+          'commentary',
+          'isLegal',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ballId',
+          'matchId',
+          'ownerId',
+          'innings',
+          'overNumber',
+          'ballNumber',
+          'batterId',
+          'batterName',
+          'bowlerId',
+          'bowlerName',
+          'runsScored',
+          'extraRuns',
+          'extraType',
+          'isWicket',
+          'wicketType',
+          'label',
+          'commentary',
+          'isLegal',
+          'createdAt'
+        ])
+        && isValidId(data.ballId)
+        && isValidId(data.matchId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (data.innings == 1 || data.innings == 2)
+        && isValidInt(data.overNumber, 0, 100)
+        && isValidInt(data.ballNumber, 0, 20)
+        && isValidString(data.batterId, 0, 128)
+        && isValidString(data.batterName, 0, 60)
+        && isValidString(data.bowlerId, 0, 128)
+        && isValidString(data.bowlerName, 0, 60)
+        && isValidInt(data.runsScored, 0, 20)
+        && isValidInt(data.extraRuns, 0, 20)
+        && (data.extraType in ['none', 'wide', 'noball', 'bye', 'legbye'])
+        && data.isWicket is bool
+        && isValidString(data.wicketType, 0, 40)
+        && isValidString(data.label, 1, 12)
+        && isValidString(data.commentary, 0, 160)
+        && data.isLegal is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isParentMatchOwner(matchId) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/matches/$(matchId))
+        && get(/databases/$(database)/documents/matches/$(matchId)).data.ownerId == request.auth.uid;
+    }
+
+    function isParentMatchReadable(matchId) {
+      return exists(/databases/$(database)/documents/matches/$(matchId))
+        && (
+          get(/databases/$(database)/documents/matches/$(matchId)).data.isPublic == true
+          || (isSignedIn() && get(/databases/$(database)/documents/matches/$(matchId)).data.ownerId == request.auth.uid)
+        );
+    }
+
+    // ---- Matches Collection ----
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && (
+        existing().isPublic == true
+        || (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(matchId)
+        && isValidMatch(incoming())
+        && incoming().matchId == matchId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(matchId)
+        && isValidMatch(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().matchId == existing().matchId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'archived'
+        && (
+          // Action: Reopen completed match or archive it
+          (
+            existing().status == 'completed'
+            && (incoming().status == 'live' || incoming().status == 'archived')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resultText', 'updatedAt'])
+          )
+          // Action: Update live scoring state
+          || (
+            existing().status != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentInnings',
+              'target',
+              'status',
+              'resultText',
+              'bannerNote',
+              'innings1',
+              'innings2',
+              'updatedAt'
+            ])
+          )
+          // Action: Update match setup and team info
+          || (
+            existing().status != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'tournament',
+              'venue',
+              'matchDate',
+              'teamAName',
+              'teamAShort',
+              'teamAColor',
+              'teamBName',
+              'teamBShort',
+              'teamBColor',
+              'totalOvers',
+              'tossWinner',
+              'tossDecision',
+              'status',
+              'bannerNote',
+              'resultText',
+              'isPublic',
+              'ownerName',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(matchId)
+        && existing().ownerId == request.auth.uid;
+
+      // ---- Players Subcollection ----
+      match /players/{playerId} {
+        allow get: if isValidId(matchId) && isValidId(playerId) && isParentMatchReadable(matchId);
+        allow list: if isValidId(matchId) && isParentMatchReadable(matchId);
+
+        allow create: if isValidId(matchId)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && isValidPlayer(incoming())
+          && incoming().playerId == playerId
+          && incoming().matchId == matchId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentMatchOwner(matchId);
+
+        allow update: if isValidId(matchId)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && isValidPlayer(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().matchId == existing().matchId
+          && incoming().playerId == existing().playerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isParentMatchOwner(matchId)
+          && get(/databases/$(database)/documents/matches/$(matchId)).data.status != 'archived'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'role',
+            'teamSide',
+            'battingOrder',
+            'runs',
+            'balls',
+            'fours',
+            'sixes',
+            'isOut',
+            'dismissalText',
+            'bowlingOvers',
+            'bowlingBalls',
+            'maidens',
+            'runsConceded',
+            'wickets',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(matchId)
+          && isValidId(playerId)
+          && isVerifiedUser()
+          && existing().ownerId == request.auth.uid
+          && isParentMatchOwner(matchId);
+      }
+
+      // ---- Balls Subcollection ----
+      match /balls/{ballId} {
+        allow get: if isValidId(matchId) && isValidId(ballId) && isParentMatchReadable(matchId);
+        allow list: if isValidId(matchId) && isParentMatchReadable(matchId);
+
+        allow create: if isValidId(matchId)
+          && isValidId(ballId)
+          && isVerifiedUser()
+          && isValidBallEvent(incoming())
+          && incoming().ballId == ballId
+          && incoming().matchId == matchId
+          && incoming().createdAt == request.time
+          && isParentMatchOwner(matchId);
+
+        allow update: if isValidId(matchId)
+          && isValidId(ballId)
+          && isVerifiedUser()
+          && isValidBallEvent(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().matchId == existing().matchId
+          && incoming().ballId == existing().ballId
+          && incoming().createdAt == existing().createdAt
+          && isParentMatchOwner(matchId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'runsScored',
+            'extraRuns',
+            'extraType',
+            'isWicket',
+            'wicketType',
+            'label',
+            'commentary',
+            'isLegal'
+          ]);
+
+        allow delete: if isValidId(matchId)
+          && isValidId(ballId)
+          && isVerifiedUser()
+          && existing().ownerId == request.auth.uid
+          && isParentMatchOwner(matchId);
+      }
+    }
+  }
+}

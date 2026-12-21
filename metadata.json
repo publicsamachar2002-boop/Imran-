@@ -1,0 +1,6 @@
+{
+  "name": "Maidaan Live",
+  "description": "Local cricket live scoreboard, broadcast TV overlay, ball-by-ball scorer, and full separate match & player editor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
